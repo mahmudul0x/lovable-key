@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lovable Proxy — Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg2: #111118;
+      --bg3: #18181f;
+      --bg4: #1e1e28;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #f0f1ff;
+      --text2: #9899b8;
+      --text3: #55566a;
+      --accent: #6d6bff;
+      --accent2: #8e8cff;
+      --accent-glow: rgba(109,107,255,0.25);
+      --green: #34d399;
+      --green-bg: rgba(52,211,153,0.10);
+      --red: #f87171;
+      --red-bg: rgba(248,113,113,0.10);
+      --yellow: #fbbf24;
+      --yellow-bg: rgba(251,191,36,0.10);
+      --blue: #60a5fa;
+      --blue-bg: rgba(96,165,250,0.10);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --transition: 0.18s ease;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── LOGIN ─────────────────────────────────────────────────────── */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(109,107,255,0.15) 0%, transparent 60%);
+    }
+    .login-card {
+      background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px;
+      padding: 44px 40px; width: 380px; box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    }
+    .login-logo { text-align: center; margin-bottom: 28px; }
+    .login-logo .logo-icon { font-size: 40px; }
+    .login-logo h1 { font-size: 22px; font-weight: 700; margin-top: 10px; }
+    .login-logo p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.03em; }
+    .form-group input {
+      width: 100%; background: var(--bg3); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text); font-size: 14px; padding: 11px 14px; outline: none;
+      transition: border-color var(--transition);
+    }
+    .form-group input:focus { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; background: var(--accent); color: #fff; border: none;
+      border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+      padding: 12px; cursor: pointer; transition: background var(--transition), transform 0.1s;
+      margin-top: 6px;
+    }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .login-error { color: var(--red); font-size: 12px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+    /* ── APP SHELL ──────────────────────────────────────────────────── */
+    #app { display: none; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+      background: var(--bg2); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+    }
+    .sidebar-brand {
+      padding: 20px 18px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .sidebar-brand .brand-icon { font-size: 22px; }
+    .sidebar-brand .brand-text { font-size: 15px; font-weight: 700; }
+    .sidebar-brand .brand-badge {
+      font-size: 9px; background: var(--accent-glow); color: var(--accent2);
+      border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px;
+      font-weight: 600; letter-spacing: 0.05em;
+    }
+    .sidebar-nav { flex: 1; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+      border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; font-weight: 500;
+      color: var(--text2); transition: all var(--transition); border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: var(--bg3); color: var(--text); }
+    .nav-item.active { background: var(--accent-glow); color: var(--accent2); }
+    .nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+    .sidebar-footer { padding: 14px 10px; border-top: 1px solid var(--border); }
+    .btn-logout {
+      width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 10px;
+      background: none; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text2); font-size: 13px; cursor: pointer; transition: all var(--transition);
+    }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+    /* Main content */
+    .main { margin-left: 220px; min-height: 100vh; }
+    .topbar {
+      background: var(--bg2); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-title { font-size: 16px; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .realtime-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .realtime-label { font-size: 12px; color: var(--text2); }
+
+    .content { padding: 28px; }
+
+    /* ── STATS CARDS ────────────────────────────────────────────────── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    }
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.red::before { background: var(--red); }
+    .stat-card.yellow::before { background: var(--yellow); }
+    .stat-card.blue::before { background: var(--blue); }
+    .stat-label { font-size: 12px; color: var(--text2); margin-bottom: 10px; font-weight: 500; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-icon { position: absolute; right: 16px; top: 16px; font-size: 24px; opacity: 0.3; }
+
+    /* ── PANEL ──────────────────────────────────────────────────────── */
+    .panel {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+      margin-bottom: 20px; overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-size: 14px; font-weight: 600; }
+    .panel-body { padding: 20px; }
+
+    /* ── GENERATE KEY FORM ──────────────────────────────────────────── */
+    .gen-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 11px; color: var(--text2); font-weight: 500; letter-spacing: 0.03em; }
+    .field input, .field select {
+      background: var(--bg3); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text); font-size: 13px; padding: 9px 12px; outline: none;
+      transition: border-color var(--transition);
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field select option { background: var(--bg3); }
+    .btn-gen {
+      background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm);
+      font-size: 13px; font-weight: 600; padding: 9px 20px; cursor: pointer;
+      transition: background var(--transition); white-space: nowrap;
+    }
+    .btn-gen:hover { background: var(--accent2); }
+    .btn-gen:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── TABLE ──────────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600;
+      color: var(--text2); letter-spacing: 0.04em; border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg3); }
+    .key-mono { font-family: monospace; font-size: 12px; color: var(--accent2); letter-spacing: 0.05em; }
+    .copy-btn {
+      background: none; border: none; cursor: pointer; color: var(--text3);
+      font-size: 13px; padding: 2px 6px; border-radius: 4px; transition: color var(--transition);
+    }
+    .copy-btn:hover { color: var(--accent2); }
+
+    /* Status badge */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .badge-active { background: var(--green-bg); color: var(--green); }
+    .badge-revoked { background: var(--red-bg); color: var(--red); }
+    .badge-expired { background: var(--yellow-bg); color: var(--yellow); }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    /* Action buttons */
+    .action-btns { display: flex; gap: 6px; }
+    .btn-sm {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+      cursor: pointer; border: 1px solid; transition: all var(--transition);
+    }
+    .btn-revoke { background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.25); }
+    .btn-revoke:hover { background: rgba(248,113,113,0.2); }
+    .btn-restore { background: var(--green-bg); color: var(--green); border-color: rgba(52,211,153,0.25); }
+    .btn-restore:hover { background: rgba(52,211,153,0.2); }
+    .btn-unlock { background: var(--blue-bg); color: var(--blue); border-color: rgba(96,165,250,0.25); }
+    .btn-unlock:hover { background: rgba(96,165,250,0.2); }
+    .btn-delete { background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.25); }
+    .btn-delete:hover { background: rgba(248,113,113,0.2); }
+
+    /* Device locked indicator */
+    .device-lock { font-size: 11px; color: var(--text3); }
+    .device-lock.locked { color: var(--yellow); }
+    .device-lock.free { color: var(--green); }
+
+    /* ── SEARCH / FILTER BAR ────────────────────────────────────────── */
+    .filter-bar { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+    .search-input {
+      flex: 1; background: var(--bg3); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text); font-size: 13px;
+      padding: 8px 14px; outline: none; transition: border-color var(--transition);
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .filter-select {
+      background: var(--bg3); border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      color: var(--text); font-size: 13px; padding: 8px 12px; outline: none; cursor: pointer;
+    }
+    .filter-select option { background: var(--bg3); }
+
+    /* ── TOAST ──────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast-item {
+      background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+      padding: 12px 18px; font-size: 13px; min-width: 260px; max-width: 380px;
+      animation: slide-in 0.2s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .toast-item.success { border-left: 3px solid var(--green); }
+    .toast-item.error   { border-left: 3px solid var(--red); }
+    .toast-item.info    { border-left: 3px solid var(--blue); }
+    @keyframes slide-in { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform:none; } }
+
+    /* ── MODAL ──────────────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 500;
+      display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+    }
+    .modal {
+      background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px;
+      padding: 32px; width: 420px; box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 16px; }
+    .modal p { font-size: 13px; color: var(--text2); margin-bottom: 24px; line-height: 1.6; }
+    .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-cancel {
+      background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+      border-radius: var(--radius-sm); padding: 9px 18px; font-size: 13px; cursor: pointer;
+    }
+    .btn-confirm-danger {
+      background: var(--red-bg); border: 1px solid rgba(248,113,113,0.3); color: var(--red);
+      border-radius: var(--radius-sm); padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    /* ── PAGE SECTIONS ──────────────────────────────────────────────── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Settings page */
+    .settings-section { margin-bottom: 24px; }
+    .settings-section h3 { font-size: 13px; font-weight: 600; margin-bottom: 14px; color: var(--text2); }
+    .settings-row {
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-bottom: 10px;
+    }
+
+    /* Empty state */
+    .empty-state { text-align: center; padding: 48px; color: var(--text3); }
+    .empty-state .empty-icon { font-size: 36px; margin-bottom: 12px; }
+    .empty-state p { font-size: 13px; }
+
+    /* Loading spinner */
+    .spinner {
+      width: 18px; height: 18px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .table-loading { text-align: center; padding: 40px; color: var(--text2); }
+    .expires-soon { color: var(--yellow); font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .sidebar { width: 60px; }
+      .sidebar-brand .brand-text, .sidebar-brand .brand-badge, .nav-item span:last-child { display: none; }
+      .main { margin-left: 60px; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .gen-form { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN SCREEN ─────────────────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🔐</div>
+      <h1>Lovable Proxy</h1>
+      <p>Admin Dashboard</p>
+    </div>
+    <div class="form-group">
+      <label>USERNAME</label>
+      <input type="text" id="login-user" placeholder="admin" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>PASSWORD</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ── APP ──────────────────────────────────────────────────────────── -->
+<div id="app">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon">✦</span>
+      <span class="brand-text">Lovable Proxy</span>
+      <span class="brand-badge">ADMIN</span>
+    </div>
+    <div class="sidebar-nav">
+      <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">📊</span><span>Dashboard</span>
+      </button>
+      <button class="nav-item" onclick="showPage('keys')" id="nav-keys">
+        <span class="nav-icon">🔑</span><span>License Keys</span>
+      </button>
+      <button class="nav-item" onclick="showPage('settings')" id="nav-settings">
+        <span class="nav-icon">⚙️</span><span>Settings</span>
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="doLogout()">
+        <span>🚪</span><span>Logout</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="realtime-dot"></div>
+        <span class="realtime-label">Live</span>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD PAGE ──────────────────────────────────────── -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card green">
+            <div class="stat-label">TOTAL KEYS</div>
+            <div class="stat-value" id="stat-total">—</div>
+            <div class="stat-icon">🔑</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">ACTIVE</div>
+            <div class="stat-value" id="stat-active">—</div>
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">REVOKED</div>
+            <div class="stat-value" id="stat-revoked">—</div>
+            <div class="stat-icon">🚫</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-label">EXPIRED</div>
+            <div class="stat-value" id="stat-expired">—</div>
+            <div class="stat-icon">⏰</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Recent Keys</div>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div id="recent-table-wrap"><div class="table-loading"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── KEYS PAGE ───────────────────────────────────────────── -->
+      <div class="page" id="page-keys">
+
+        <!-- Generate Key -->
+        <div class="panel" style="margin-bottom:20px">
+          <div class="panel-header">
+            <div class="panel-title">🔑 Generate New Key</div>
+          </div>
+          <div class="panel-body">
+            <div class="gen-form">
+              <div class="field">
+                <label>CUSTOMER NAME</label>
+                <input type="text" id="gen-name" placeholder="John Doe">
+              </div>
+              <div class="field">
+                <label>EXPIRY</label>
+                <select id="gen-expiry">
+                  <option value="1h">1 Hour</option>
+                  <option value="6h">6 Hours</option>
+                  <option value="12h">12 Hours</option>
+                  <option value="1d">1 Day</option>
+                  <option value="3d">3 Days</option>
+                  <option value="7d">7 Days</option>
+                  <option value="14d">14 Days</option>
+                  <option value="30d" selected>30 Days</option>
+                  <option value="60d">60 Days</option>
+                  <option value="90d">90 Days</option>
+                  <option value="180d">6 Months</option>
+                  <option value="365d">1 Year</option>
+                  <option value="lifetime">Lifetime ♾️</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>NOTE (OPTIONAL)</label>
+                <input type="text" id="gen-note" placeholder="Order #123">
+              </div>
+              <button class="btn-gen" id="gen-btn" onclick="generateKey()">
+                ✦ Generate
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key List -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">All License Keys</div>
+            <button class="btn-gen" style="padding:7px 14px;font-size:12px" onclick="loadKeys()">↻ Refresh</button>
+          </div>
+          <div class="panel-body" style="padding: 16px 20px 0">
+            <div class="filter-bar">
+              <input class="search-input" id="search-input" type="text" placeholder="Search by key or name…" oninput="filterKeys()">
+              <select class="filter-select" id="filter-status" onchange="filterKeys()">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="revoked">Revoked</option>
+                <option value="expired">Expired</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap" style="padding:0 0 4px">
+            <div id="keys-table-wrap"><div class="table-loading"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── SETTINGS PAGE ───────────────────────────────────────── -->
+      <div class="page" id="page-settings">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">⚙️ Settings</div></div>
+          <div class="panel-body">
+            <div class="settings-section">
+              <h3>CHANGE ADMIN PASSWORD</h3>
+              <div class="settings-row">
+                <div class="field">
+                  <label>NEW PASSWORD</label>
+                  <input type="password" id="new-pass" placeholder="New password">
+                </div>
+                <div class="field">
+                  <label>CONFIRM PASSWORD</label>
+                  <input type="password" id="confirm-pass" placeholder="Confirm">
+                </div>
+                <button class="btn-gen" onclick="changePassword()">Save</button>
+              </div>
+            </div>
+
+            <div class="settings-section" style="margin-top:28px; padding-top:24px; border-top:1px solid var(--border)">
+              <h3>SUPABASE CONFIG</h3>
+              <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px;">
+                <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Project URL</div>
+                <div style="font-family:monospace;font-size:12px;color:var(--accent2)" id="show-url"></div>
+                <div style="font-size:12px;color:var(--text2);margin-top:12px;margin-bottom:8px;">Total Keys in DB</div>
+                <div style="font-size:18px;font-weight:700;" id="show-total-db">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- Toast container -->
+<div id="toast"></div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="confirm-modal" style="display:none">
+  <div class="modal">
+    <h3 id="modal-title">Confirm Action</h3>
+    <p id="modal-msg"></p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm-danger" id="modal-confirm-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const SUPABASE_URL = "https://gpdxvzdgloxgbyhudvxd.supabase.co";
+const SVC_KEY      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdwZHh2emRnbG94Z2J5aHVkdnhkIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4Mjg0MzgyMSwiZXhwIjoyMDk4NDE5ODIxfQ._UHpbmbW26bke7hQudJO497Swg5ahhBf9-aIiWNdI-M";
+
+// Admin credentials
+// একাধিক admin যোগ করতে চাইলে এই তালিকায় { user, pass } যোগ করুন।
+const ADMINS = [
+  { user: "admin",   pass: "lovely@admin2024" }, // মূল admin
+  { user: "aminur",  pass: "aminur@2024" },      // দ্বিতীয় admin — pass বদলে নিন
+];
+
+// পুরনো কোডের সাথে সামঞ্জস্যের জন্য (change-password ফিচার এটা ব্যবহার করে)
+const ADMIN_USER = ADMINS[0].user;
+const ADMIN_PASS_DEFAULT = ADMINS[0].pass;
+
+// ── SUPABASE HELPERS ──────────────────────────────────────────────────────────
+async function sbFetch(path, opts = {}) {
+  const res = await fetch(SUPABASE_URL + path, {
+    ...opts,
+    headers: {
+      "apikey": SVC_KEY,
+      "Authorization": "Bearer " + SVC_KEY,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation",
+      ...(opts.headers || {}),
+    },
+  });
+  const text = await res.text();
+  try { return { ok: res.ok, status: res.status, data: text ? JSON.parse(text) : null }; }
+  catch { return { ok: res.ok, status: res.status, data: text }; }
+}
+
+async function sbGet(table, params = "") {
+  return sbFetch(`/rest/v1/${table}${params}`);
+}
+
+async function sbPost(table, body) {
+  return sbFetch(`/rest/v1/${table}`, { method: "POST", body: JSON.stringify(body) });
+}
+
+async function sbPatch(table, filter, body) {
+  return sbFetch(`/rest/v1/${table}?${filter}`, { method: "PATCH", body: JSON.stringify(body) });
+}
+
+async function sbDelete(table, filter) {
+  return sbFetch(`/rest/v1/${table}?${filter}`, { method: "DELETE" });
+}
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+function getStoredPass() {
+  return localStorage.getItem("lovely_admin_pass") || ADMIN_PASS_DEFAULT;
+}
+
+async function doLogin() {
+  const user = document.getElementById("login-user").value.trim();
+  const pass = document.getElementById("login-pass").value;
+  const btn  = document.getElementById("login-btn");
+  const err  = document.getElementById("login-error");
+
+  if (!user || !pass) { err.textContent = "Enter username and password."; return; }
+
+  btn.disabled = true;
+  btn.textContent = "Signing in…";
+  err.textContent = "";
+
+  let matched = false;
+
+  // ── Supabase admins table থেকে যাচাই (main method) ──
+  try {
+    const enc = encodeURIComponent(user);
+    const r = await sbGet("admins", `?username=eq.${enc}&select=username,password`);
+    if (r.ok && Array.isArray(r.data) && r.data.length > 0) {
+      matched = r.data.some(a => a.password === pass);
+    }
+  } catch (e) {
+    console.warn("admins table check failed, using fallback:", e);
+  }
+
+  // ── Fallback: DB fail করলে hardcoded ADMINS দিয়ে (lockout এড়াতে) ──
+  if (!matched) {
+    const primaryUser = localStorage.getItem("lovely_admin_user") || ADMINS[0].user;
+    const primaryPass = getStoredPass();
+    matched =
+      (user === primaryUser && pass === primaryPass) ||
+      ADMINS.some(a => user === a.user && pass === a.pass);
+  }
+
+  if (matched) {
+    localStorage.setItem("lovely_auth", "1");
+    showApp();
+  } else {
+    err.textContent = "Invalid username or password.";
+    btn.disabled = false;
+    btn.textContent = "Sign In";
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem("lovely_auth");
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("login-pass").value = "";
+}
+
+function changePassword() {
+  const np = document.getElementById("new-pass").value;
+  const cp = document.getElementById("confirm-pass").value;
+  if (!np) { toast("Enter new password", "error"); return; }
+  if (np !== cp) { toast("Passwords don't match", "error"); return; }
+  if (np.length < 6) { toast("Password too short (min 6 chars)", "error"); return; }
+  localStorage.setItem("lovely_admin_pass", np);
+  document.getElementById("new-pass").value = "";
+  document.getElementById("confirm-pass").value = "";
+  toast("Password updated!", "success");
+}
+
+// ── APP INIT ──────────────────────────────────────────────────────────────────
+function showApp() {
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  document.getElementById("show-url").textContent = SUPABASE_URL;
+  loadDashboard();
+  loadKeys();
+  startRealtime();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Enter key for login
+  document.getElementById("login-pass").addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+  // Check if already logged in
+  if (localStorage.getItem("lovely_auth") === "1") {
+    showApp();
+  }
+});
+
+// ── PAGE NAVIGATION ───────────────────────────────────────────────────────────
+function showPage(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  document.getElementById("page-" + page).classList.add("active");
+  document.getElementById("nav-" + page).classList.add("active");
+  const titles = { dashboard: "Dashboard", keys: "License Keys", settings: "Settings" };
+  document.getElementById("page-title").textContent = titles[page] || page;
+}
+
+// ── TOAST ──────────────────────────────────────────────────────────────────────
+function toast(msg, type = "info", duration = 3000) {
+  const icons = { success: "✅", error: "❌", info: "ℹ️" };
+  const el = document.createElement("div");
+  el.className = `toast-item ${type}`;
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById("toast").appendChild(el);
+  setTimeout(() => el.remove(), duration);
+}
+
+// ── MODAL ──────────────────────────────────────────────────────────────────────
+let _modalCallback = null;
+function confirm(title, msg, cb) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-msg").textContent = msg;
+  document.getElementById("confirm-modal").style.display = "flex";
+  _modalCallback = cb;
+  document.getElementById("modal-confirm-btn").onclick = () => { closeModal(); cb(); };
+}
+function closeModal() {
+  document.getElementById("confirm-modal").style.display = "none";
+  _modalCallback = null;
+}
+
+// ── KEY GENERATION ────────────────────────────────────────────────────────────
+function generateRandomKey() {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const seg = (n) => Array.from({length:n}, () => chars[Math.floor(Math.random()*chars.length)]).join("");
+  return `PROXY-${seg(4)}-${seg(4)}-${seg(4)}`;
+}
+
+function expiryToDate(val) {
+  if (val === "lifetime") return null;
+  const now = new Date();
+  const match = val.match(/^(\d+)(h|d)$/);
+  if (!match) return null;
+  const [, num, unit] = match;
+  if (unit === "h") now.setHours(now.getHours() + parseInt(num));
+  if (unit === "d") now.setDate(now.getDate() + parseInt(num));
+  return now.toISOString();
+}
+
+function expiryLabel(val) {
+  const map = {
+    "1h":"1 Hour","6h":"6 Hours","12h":"12 Hours","1d":"1 Day","3d":"3 Days",
+    "7d":"7 Days","14d":"14 Days","30d":"30 Days","60d":"60 Days","90d":"90 Days",
+    "180d":"6 Months","365d":"1 Year","lifetime":"Lifetime"
+  };
+  return map[val] || val;
+}
+
+async function generateKey() {
+  const name   = document.getElementById("gen-name").value.trim();
+  const expiry = document.getElementById("gen-expiry").value;
+  const note   = document.getElementById("gen-note").value.trim();
+  const btn    = document.getElementById("gen-btn");
+
+  if (!name) { toast("Enter customer name", "error"); return; }
+
+  btn.disabled = true;
+  btn.textContent = "Generating…";
+
+  const key = generateRandomKey();
+  const expires_at = expiryToDate(expiry);
+
+  const { ok, data } = await sbPost("license_keys", {
+    key,
+    status: "active",
+    user_name: name,
+    note: note || `${expiryLabel(expiry)} key`,
+    expires_at,
+  });
+
+  if (ok) {
+    toast(`Key generated: ${key}`, "success", 5000);
+    document.getElementById("gen-name").value = "";
+    document.getElementById("gen-note").value = "";
+    allKeys = null;
+    loadKeys();
+    loadDashboard();
+  } else {
+    toast("Error: " + JSON.stringify(data), "error");
+  }
+
+  btn.disabled = false;
+  btn.textContent = "✦ Generate";
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  const { ok, data } = await sbGet("license_keys", "?select=status");
+  if (!ok || !Array.isArray(data)) return;
+
+  const total   = data.length;
+  const active  = data.filter(k => k.status === "active").length;
+  const revoked = data.filter(k => k.status === "revoked").length;
+  const expired = data.filter(k => k.status === "expired").length;
+
+  document.getElementById("stat-total").textContent   = total;
+  document.getElementById("stat-active").textContent  = active;
+  document.getElementById("stat-revoked").textContent = revoked;
+  document.getElementById("stat-expired").textContent = expired;
+  document.getElementById("show-total-db").textContent = total;
+
+  // Recent 5
+  const { data: recent } = await sbGet("license_keys", "?select=*&order=created_at.desc&limit=5");
+  const wrap = document.getElementById("recent-table-wrap");
+  if (!recent || !recent.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🔑</div><p>No keys yet</p></div>`;
+    return;
+  }
+  wrap.innerHTML = buildTable(recent, false);
+}
+
+// ── KEY LIST ──────────────────────────────────────────────────────────────────
+let allKeys = null;
+
+async function loadKeys() {
+  const wrap = document.getElementById("keys-table-wrap");
+  wrap.innerHTML = `<div class="table-loading"><div class="spinner"></div></div>`;
+  const { ok, data } = await sbGet("license_keys", "?select=*&order=created_at.desc");
+  if (!ok || !Array.isArray(data)) {
+    wrap.innerHTML = `<div class="empty-state"><p>Failed to load keys</p></div>`;
+    return;
+  }
+  allKeys = data;
+  renderKeys();
+}
+
+function filterKeys() {
+  renderKeys();
+}
+
+function renderKeys() {
+  const wrap   = document.getElementById("keys-table-wrap");
+  const search = (document.getElementById("search-input")?.value || "").toLowerCase();
+  const status = document.getElementById("filter-status")?.value || "all";
+
+  let data = allKeys || [];
+  if (status !== "all") data = data.filter(k => k.status === status);
+  if (search) data = data.filter(k =>
+    k.key.toLowerCase().includes(search) ||
+    (k.user_name || "").toLowerCase().includes(search) ||
+    (k.note || "").toLowerCase().includes(search)
+  );
+
+  if (!data.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><p>No keys found</p></div>`;
+    return;
+  }
+  wrap.innerHTML = buildTable(data, true);
+}
+
+function buildTable(data, showActions) {
+  const rows = data.map(k => {
+    const badge = {
+      active:  `<span class="badge badge-active"><span class="badge-dot"></span>Active</span>`,
+      revoked: `<span class="badge badge-revoked"><span class="badge-dot"></span>Revoked</span>`,
+      expired: `<span class="badge badge-expired"><span class="badge-dot"></span>Expired</span>`,
+    }[k.status] || k.status;
+
+    const exp = k.expires_at
+      ? formatExpiry(k.expires_at)
+      : `<span style="color:var(--green)">♾️ Lifetime</span>`;
+
+    const deviceLock = k.device_id
+      ? `<span class="device-lock locked" title="${k.device_id}">🔒 Locked</span>`
+      : `<span class="device-lock free">🔓 Free</span>`;
+
+    const createdAt = new Date(k.created_at).toLocaleDateString("en-GB", {day:"2-digit",month:"short",year:"numeric"});
+
+    let actions = "";
+    if (showActions) {
+      actions = `<div class="action-btns">`;
+      if (k.status === "active") {
+        actions += `<button class="btn-sm btn-revoke" onclick="revokeKey('${k.key}')">Revoke</button>`;
+      } else if (k.status === "revoked") {
+        actions += `<button class="btn-sm btn-restore" onclick="restoreKey('${k.key}')">Restore</button>`;
+      }
+      if (k.device_id) {
+        actions += `<button class="btn-sm btn-unlock" onclick="unlockDevice('${k.key}')">Unlock</button>`;
+      }
+      actions += `<button class="btn-sm btn-delete" onclick="deleteKey('${k.key}')">Delete</button>`;
+      actions += `</div>`;
+    }
+
+    return `<tr>
+      <td>
+        <span class="key-mono">${k.key}</span>
+        <button class="copy-btn" onclick="copyKey('${k.key}')" title="Copy">⧉</button>
+      </td>
+      <td>${k.user_name || "—"}</td>
+      <td>${badge}</td>
+      <td>${exp}</td>
+      <td>${deviceLock}</td>
+      <td style="color:var(--text2);font-size:12px">${createdAt}</td>
+      ${showActions ? `<td>${actions}</td>` : ""}
+    </tr>`;
+  }).join("");
+
+  return `<table>
+    <thead>
+      <tr>
+        <th>KEY</th>
+        <th>CUSTOMER</th>
+        <th>STATUS</th>
+        <th>EXPIRES</th>
+        <th>DEVICE</th>
+        <th>CREATED</th>
+        ${showActions ? "<th>ACTIONS</th>" : ""}
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function formatExpiry(iso) {
+  const d = new Date(iso);
+  const now = new Date();
+  const diff = d - now;
+  const days = Math.ceil(diff / 86400000);
+
+  const formatted = d.toLocaleDateString("en-GB", {day:"2-digit",month:"short",year:"numeric"});
+
+  if (diff < 0) return `<span style="color:var(--red)">${formatted} (expired)</span>`;
+  if (days <= 3) return `<span class="expires-soon">⚠️ ${formatted} (${days}d left)</span>`;
+  return formatted;
+}
+
+// ── KEY ACTIONS ───────────────────────────────────────────────────────────────
+async function revokeKey(key) {
+  confirm("Revoke Key", `Are you sure you want to revoke "${key}"? The user will lose access immediately.`, async () => {
+    const { ok } = await sbPatch("license_keys", `key=eq.${key}`, { status: "revoked" });
+    if (ok) { toast("Key revoked: " + key, "success"); allKeys = null; loadKeys(); loadDashboard(); }
+    else toast("Failed to revoke key", "error");
+  });
+}
+
+async function restoreKey(key) {
+  confirm("Restore Key", `Restore "${key}" to active status?`, async () => {
+    const { ok } = await sbPatch("license_keys", `key=eq.${key}`, { status: "active" });
+    if (ok) { toast("Key restored: " + key, "success"); allKeys = null; loadKeys(); loadDashboard(); }
+    else toast("Failed to restore key", "error");
+  });
+}
+
+async function unlockDevice(key) {
+  confirm("Unlock Device", `This will remove the device lock on "${key}". The user can activate on a new device.`, async () => {
+    const { ok } = await sbPatch("license_keys", `key=eq.${key}`, {
+      device_id: null,
+      activated_device_id: null,
+      activated_at: null,
+    });
+    if (ok) { toast("Device unlocked for: " + key, "success"); allKeys = null; loadKeys(); }
+    else toast("Failed to unlock", "error");
+  });
+}
+
+async function deleteKey(key) {
+  confirm("Delete Key", `Permanently delete "${key}"? This cannot be undone.`, async () => {
+    const { ok } = await sbDelete("license_keys", `key=eq.${key}`);
+    if (ok) { toast("Key deleted: " + key, "success"); allKeys = null; loadKeys(); loadDashboard(); }
+    else toast("Failed to delete", "error");
+  });
+}
+
+function copyKey(key) {
+  navigator.clipboard.writeText(key).then(() => toast("Copied: " + key, "info", 1500));
+}
+
+// ── REALTIME ──────────────────────────────────────────────────────────────────
+function startRealtime() {
+  // Supabase Realtime via WebSocket
+  const wsUrl = SUPABASE_URL.replace("https://", "wss://") + "/realtime/v1/websocket?apikey=" + SVC_KEY + "&vsn=1.0.0";
+  let ws;
+
+  function connect() {
+    try {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({
+          topic: "realtime:public:license_keys",
+          event: "phx_join",
+          payload: { config: { broadcast: { self: true }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "license_keys" }] } },
+          ref: "1"
+        }));
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.event === "postgres_changes" || (msg.payload && msg.payload.data)) {
+          // Reload on any change
+          setTimeout(() => { allKeys = null; loadKeys(); loadDashboard(); }, 300);
+        }
+        // Heartbeat
+        if (msg.event === "phx_reply") {
+          setTimeout(() => ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: "hb" })), 25000);
+        }
+      };
+      ws.onclose = () => setTimeout(connect, 3000);
+    } catch (_) {
+      // Fallback: poll every 30s
+      setInterval(() => { allKeys = null; loadKeys(); loadDashboard(); }, 30000);
+    }
+  }
+
+  connect();
+}
+</script>
+</body>
+</html>
